@@ -1,6 +1,6 @@
 # Cargo Management System
 
-**Quản lý vận chuyển hàng hóa · Cơ sở dữ liệu (MI3090)**
+**Thiết kế hệ thống vận chuyển hàng hóa cho công ty vận tải và tối ưu lộ trình bằng thuật toán Dijkstra**
 
 [Mở demo trực tuyến](https://cargo-management-system-iz5o.vercel.app) · [Chạy trên máy](#chạy-trên-máy) · [Kết quả](#kết-quả-thực-nghiệm) · [Tài liệu API](https://cargo-management-system-production-4399.up.railway.app/docs) · [Sơ đồ ERD](docs/erd.png)
 
