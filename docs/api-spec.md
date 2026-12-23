@@ -142,18 +142,10 @@ MySQL trigger `trg_KiemTraHanhTrinh` tự validate chặng phải thuộc lộ t
 ## Analytics `/analytics`
 
 ### GET /analytics/revenue
-Doanh thu theo tháng.
+Trả về danh sách theo tháng lập hóa đơn. Mỗi dòng gồm `nam`, `thang`, `so_don`, `tong_gia_tri_hang`, `tong_cod` (phí ước tính) và `tong_doanh_thu` (tổng giá trị hàng và phí, giữ tên cũ để tương thích). Các khoản này chưa phản ánh số tiền đã thu.
 
-**Response 200:**
-```json
-{
-  "data": [
-    { "thang": 1, "doanh_thu": 15480000 },
-    { "thang": 2, "doanh_thu": 23100000 },
-    { "thang": 3, "doanh_thu": 41200000 }
-  ]
-}
-```
+### GET /analytics/workload
+Mỗi dòng gồm `id_nv`, `bien_so`, `phan_cong`, `van_don` và `da_giao`. Số lượt phân công được đếm theo mã phân công riêng biệt.
 
 ### GET /analytics/return-rate
 Tỉ lệ hoàn trả theo lộ trình.
@@ -174,8 +166,8 @@ Tìm lộ trình ngắn nhất giữa 2 điểm trung chuyển bằng Dijkstra.
 **Request body:**
 ```json
 {
-  "from": "DTC001",
-  "to": "DTC005",
+  "from_dtc": "DTC001",
+  "to_dtc": "DTC005",
   "weight_kg": 5.0
 }
 ```
@@ -185,15 +177,19 @@ Tìm lộ trình ngắn nhất giữa 2 điểm trung chuyển bằng Dijkstra.
 {
   "path": ["DTC001", "DTC002", "DTC003", "DTC005"],
   "path_names": ["Kho Ha Noi", "Kho Da Nang", "Kho TP. HCM", "Kho Can Tho"],
-  "total_km": 2100,
-  "estimated_cod": 1485000,
-  "available_vehicles": [
-    { "bien_so": "29B-67890", "loai_pt": "Xe tai lon", "trong_tai": 2000.0 }
-  ]
+  "total_km": 1900,
+  "estimated_cod": 1245000,
+  "segments": [
+    {"id": "CD001", "km": 760},
+    {"id": "CD002", "km": 970},
+    {"id": "CD004", "km": 170}
+  ],
+  "fewest_hops": {"path": ["DTC001", "DTC002", "DTC003", "DTC005"], "total_km": 1900},
+  "saved_km": 0
 }
 ```
 
----
+Ví dụ lược bỏ `available_vehicles`, danh sách xe đang hoạt động và đủ tải trọng. API chưa kiểm tra lịch xe. Chặng thiếu khoảng cách bị bỏ qua. Khi không còn đường nối, API trả HTTP 400.
 
 ## Error Responses
 

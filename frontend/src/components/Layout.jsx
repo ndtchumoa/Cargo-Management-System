@@ -72,7 +72,7 @@ export default function Layout() {
             padding: "0.75rem 1rem", fontSize: 11,
             color: "#4a5568", borderTop: "1px solid #2d3548"
           }}>
-            cargo_db · MySQL 8.0
+            Cargo Management System
           </div>
         )}
       </aside>

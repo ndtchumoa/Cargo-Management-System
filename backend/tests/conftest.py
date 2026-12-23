@@ -3,7 +3,12 @@ Pytest configuration & shared fixtures.
 Dùng SQLite in-memory thay MySQL để test không phụ thuộc DB thật.
 """
 
+import os
+os.environ.setdefault("DB_PASSWORD", "test-only")
+os.environ.setdefault("SECRET_KEY", "isolated-test-only")
+
 import pytest
+from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -12,10 +17,11 @@ from app.main import app
 from app.database import Base, get_db
 
 # ── Test database (SQLite in-memory) ─────────────────────────────
-SQLALCHEMY_TEST_URL = "sqlite:///./test.db"
+SQLALCHEMY_TEST_URL = "sqlite://"
 
 engine_test = create_engine(
     SQLALCHEMY_TEST_URL,
+    poolclass=StaticPool,
     connect_args={"check_same_thread": False},
 )
 TestingSessionLocal = sessionmaker(
@@ -54,7 +60,9 @@ def db():
 
 
 @pytest.fixture()
-def client(db):
+def client(db, monkeypatch):
+    monkeypatch.setattr("app.main.engine", engine_test)
+    monkeypatch.setattr("app.database.engine", engine_test)
     """TestClient với DB đã được override."""
     app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as c:
@@ -104,7 +112,7 @@ def seed_data(db):
 
     # Chặng đường
     cd1 = ChangDuong(ID_CD="CD001", STT=1, ID_LT="LT001",
-                     ID_DTC_BD="DTC001", ID_DTC_KT="DTC002")
+                     ID_DTC_BD="DTC001", ID_DTC_KT="DTC002", KHOANG_CACH_KM=760)
 
     # Phương tiện
     pt1 = PhuongTien(BIEN_SO="29A-12345", LOAI_PT="Xe tai nho",

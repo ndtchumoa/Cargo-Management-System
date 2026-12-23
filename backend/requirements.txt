@@ -10,7 +10,7 @@ cryptography==43.0.3        # required by pymysql for auth
 # Environment
 python-dotenv==1.0.1
 
-# Validation — pydantic 2.10+ hỗ trợ Python 3.14
+# Validation (Python 3.13)
 pydantic==2.10.3
 pydantic-settings==2.7.0
 
@@ -20,6 +20,7 @@ networkx==3.4.2
 # Authentication (Phase 4)
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
+bcrypt==4.3.0
 
 # Testing
 pytest==8.3.4

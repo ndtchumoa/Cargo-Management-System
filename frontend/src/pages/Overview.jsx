@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Package, FileText, TruckIcon, AlertCircle } from "lucide-react";
+import { Package, TruckIcon, AlertCircle } from "lucide-react";
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
   LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -31,7 +31,7 @@ export default function Overview() {
       analyticsApi.topRoutes(),
     ]).then(([s, r, t]) => {
       setSummary(s.data);
-      setRevenue(r.data.map(d => ({ ...d, thang: MONTH_VI[d.thang] })));
+      setRevenue(r.data.map(d => ({ ...d, thang: MONTH_VI[d.thang] + "/" + d.nam })));
       setTopRoutes(t.data);
     }).finally(() => setLoading(false));
   }, []);
@@ -39,6 +39,7 @@ export default function Overview() {
   const total    = summary.reduce((a, b) => a + b.so_luong, 0);
   const delivered = summary.find(s => s.trang_thai === "Da giao")?.so_luong || 0;
   const inTransit = summary.find(s => s.trang_thai === "Dang van chuyen")?.so_luong || 0;
+  const pending = summary.find(s => s.trang_thai === "Cho xu ly")?.so_luong || 0;
   const returned  = summary.find(s => s.trang_thai === "Hoan tra")?.so_luong || 0;
 
   if (loading) return (
@@ -54,10 +55,11 @@ export default function Overview() {
       </h1>
 
       {/* Stat cards */}
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(200px,1fr))", gap:16, marginBottom:"1.5rem" }}>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(180px,1fr))", gap:16, marginBottom:"1.5rem" }}>
         <StatCard title="Tổng đơn hàng"    value={total}     icon={Package}     color="#4f9cf9" />
         <StatCard title="Đã giao"           value={delivered} icon={TruckIcon}   color="#22c55e" />
         <StatCard title="Đang vận chuyển"   value={inTransit} icon={TruckIcon}   color="#f59e0b" />
+        <StatCard title="Chờ xử lý" value={pending} icon={Package} color="#64748b" />
         <StatCard title="Hoàn trả"          value={returned}  icon={AlertCircle} color="#ef4444" />
       </div>
 
@@ -70,14 +72,17 @@ export default function Overview() {
           </h2>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={summary} dataKey="so_luong" nameKey="trang_thai"
+              <Pie isAnimationActive={false} data={summary} dataKey="so_luong" nameKey="trang_thai"
                 cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3}>
                 {summary.map((s) => (
                   <Cell key={s.trang_thai} fill={STATUS_COLOR[s.trang_thai] || "#8892a4"} />
                 ))}
               </Pie>
               <Tooltip formatter={(v) => [`${v} đơn`]} />
-              <Legend iconType="circle" iconSize={10} />
+              <Legend iconType="circle" iconSize={10} formatter={value => ({
+                "Cho xu ly":"Chờ xử lý", "Da giao":"Đã giao",
+                "Dang van chuyen":"Đang vận chuyển", "Hoan tra":"Hoàn trả",
+              })[value] || value} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -85,16 +90,19 @@ export default function Overview() {
         {/* Line chart doanh thu */}
         <div style={{ background:"#fff", borderRadius:12, padding:"1.25rem", boxShadow:"0 1px 4px rgba(0,0,0,0.07)" }}>
           <h2 style={{ fontSize:15, fontWeight:600, color:"#1a1f2e", marginBottom:"1rem" }}>
-            Doanh thu theo tháng
+            Giá trị hàng và phí vận chuyển theo tháng
           </h2>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={revenue} margin={{ right: 16 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="thang" tick={{ fontSize:12 }} />
               <YAxis tick={{ fontSize:11 }} tickFormatter={(v) => (v/1e6).toFixed(0)+"M"} />
-              <Tooltip formatter={(v) => [fmt(v)]} />
-              <Line type="monotone" dataKey="tong_doanh_thu" stroke="#4f9cf9"
-                strokeWidth={2} dot={{ r:4 }} name="Doanh thu" />
+              <Tooltip formatter={(v) => fmt(v)} />
+              <Line isAnimationActive={false} type="linear" dataKey="tong_gia_tri_hang" stroke="#4f9cf9"
+                strokeWidth={2} dot={{ r:4 }} name="Giá trị hàng" />
+              <Line isAnimationActive={false} type="linear" dataKey="tong_cod" stroke="#0c8769"
+                strokeWidth={2} dot={{ r:4 }} name="Phí ước tính" />
+              <Legend />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -103,7 +111,7 @@ export default function Overview() {
       {/* Top routes table */}
       <div style={{ background:"#fff", borderRadius:12, padding:"1.25rem", boxShadow:"0 1px 4px rgba(0,0,0,0.07)" }}>
         <h2 style={{ fontSize:15, fontWeight:600, color:"#1a1f2e", marginBottom:"1rem" }}>
-          Top lộ trình
+          Lộ trình có nhiều đơn nhất
         </h2>
         <table style={{ width:"100%", borderCollapse:"collapse", fontSize:14 }}>
           <thead>
@@ -114,7 +122,7 @@ export default function Overview() {
             </tr>
           </thead>
           <tbody>
-            {topRoutes.map((r, i) => (
+            {topRoutes.map((r) => (
               <tr key={r.id_lt} style={{ borderTop:"1px solid #f0f2f5" }}>
                 <td style={{ padding:"10px 12px", color:"#1a1f2e" }}>{r.ten_lt}</td>
                 <td style={{ padding:"10px 12px" }}>

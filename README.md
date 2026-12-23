@@ -1,253 +1,61 @@
-# 🚚 Cargo Management System
+# Cargo Management System
 
-A full-stack logistics cargo management system with REST API, analytics dashboard, and route optimization.
+**Quản lý vận chuyển hàng hóa · Cơ sở dữ liệu (MI3090)**
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Python](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-18+-61DAFB?logo=react&logoColor=black)
-![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-73%20passed-22c55e)
-![Deploy](https://img.shields.io/badge/deploy-Railway%20%2B%20Vercel-black)
+[Mở ứng dụng](https://cargo-management-system-iz5o.vercel.app) · [Swagger UI](https://cargo-management-system-production-4399.up.railway.app/docs) · [Chạy trên máy](#chạy-trên-máy) · [Sơ đồ dữ liệu](database/README.md)
 
----
+Cargo Management System giúp theo dõi đơn hàng từ lúc tiếp nhận đến khi giao hoặc hoàn trả. Mỗi đơn có thể đi qua nhiều kho. Trên từng chặng, người điều phối có thể tra cứu nhân viên phụ trách, xe được phân công và trạng thái vận đơn.
 
-## 🚀 Live Demo
+[![Tổng quan 20 đơn hàng mẫu, giá trị hàng và phí vận chuyển theo tháng](docs/overview.png)](https://cargo-management-system-iz5o.vercel.app)
 
-| | URL |
-|---|---|
-| **Frontend** | https://cargo-management-system-iz5o.vercel.app |
-| **API Docs** | https://cargo-management-system-production-4399.up.railway.app/docs |
-| **Health Check** | https://cargo-management-system-production-4399.up.railway.app/health |
+## Đọc số liệu trên dashboard
 
----
+Trong [bộ dữ liệu mẫu](database/data/InsertData.sql), tuyến Hà Nội – Đà Nẵng có nhiều đơn nhất với **5 đơn**, tổng giá trị hàng **6,2 triệu đồng**. Tuyến Hà Nội – Đà Nẵng – TP.HCM chỉ có **3 đơn** nhưng tổng giá trị hàng lên tới **15,5 triệu đồng**.
 
-## 📋 Tổng quan
+| Trang | Nội dung |
+| --- | --- |
+| Tổng quan | Trạng thái đơn hàng, các tuyến nhiều đơn và biểu đồ tách riêng giá trị hàng với phí vận chuyển ước tính |
+| Đơn hàng | Tìm theo mã đơn, tên người gửi hoặc người nhận và xem lịch sử vận chuyển |
+| Hóa đơn | Tra cứu số đơn, giá trị hàng, phí và tổng số tiền phải thu |
+| Vận hành | Tìm ca làm, nhân viên, chặng đường và phương tiện theo từng lượt phân công |
+| Phân tích | So sánh tỷ lệ hoàn trả, tình trạng xe và số vận đơn của từng cặp nhân viên – xe |
+| Tối ưu lộ trình | Tìm tuyến ngắn nhất giữa hai kho và xem các xe đang hoạt động có đủ tải trọng |
 
-Hệ thống quản lý vận chuyển hàng hóa toàn diện, được xây dựng dựa trên cơ sở dữ liệu `cargo_db` gồm 10 bảng, hỗ trợ các nghiệp vụ:
+## Tìm đường giữa hai kho
 
-- Quản lý đơn hàng, hóa đơn, khách hàng
-- Theo dõi hành trình vận chuyển theo từng chặng
-- Phân công tài xế và phương tiện
-- Tối ưu hóa lộ trình bằng thuật toán Dijkstra
-- Dashboard phân tích doanh thu và vận hành
-- Phân quyền theo vai trò (nhân viên / quản lý / kế toán)
-- JWT Authentication với role-based access control
+Với kiện hàng **5 kg** từ Hà Nội đến Cần Thơ, tuyến đề xuất đi qua Đà Nẵng và TP.HCM. Ba chặng dài lần lượt 760, 970 và 170 km. Tổng quãng đường ước tính là **1.900 km**, phí theo công thức của đồ án là **1.245.000 đồng**.
 
----
+![Lộ trình Hà Nội – Cần Thơ và các xe đủ tải](docs/optimize.png)
 
-## 🏗️ Kiến trúc hệ thống
+Hệ thống dùng Dijkstra để tìm tuyến có tổng quãng đường ngắn nhất. Để đối chiếu, chương trình cũng tìm một tuyến có ít chặng nhất giữa cùng hai kho.
 
-```
-┌─────────────────────────────────────┐
-│         FRONTEND (React + Recharts) │
-│  Dashboard · Tracking · Optimizer   │
-└────────────────┬────────────────────┘
-                 │ REST API (HTTP/JSON)
-┌────────────────▼────────────────────┐
-│         BACKEND (FastAPI)           │
-│  /orders · /invoices · /analytics   │
-│  /routes · /assignments · /optimize │
-│  /auth (JWT)                        │
-└────────────────┬────────────────────┘
-                 │ SQLAlchemy ORM
-┌────────────────▼────────────────────┐
-│         DATABASE (MySQL 8.0)        │
-│  10 tables · Triggers · Views       │
-│  Stored Procedures · Role-based ACL │
-└────────────────┬────────────────────┘
-                 │ NetworkX
-┌────────────────▼────────────────────┐
-│         ANALYTICS / AI LAYER        │
-│  Dijkstra route optimization        │
-└─────────────────────────────────────┘
-```
+Trong 90 cặp điểm đi và đến có hướng giữa 10 kho mẫu, **19 cặp có đường đi**. Với cả 19 cặp, hai cách chọn tuyến cho cùng tổng quãng đường. Mạng mẫu có ít nhánh thay thế nên chưa cho thấy mức tiết kiệm quãng đường khi áp dụng Dijkstra.
 
----
+[Xem cách đo và kết quả kiểm thử](docs/README.md)
 
-## 🗂️ Cấu trúc thư mục
-
-```
-Cargo-Management-System/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── config.py
-│   │   ├── database.py
-│   │   ├── dependencies.py
-│   │   ├── models/
-│   │   ├── routers/
-│   │   ├── schemas/
-│   │   └── services/
-│   ├── tests/                  # 73 unit tests
-│   ├── requirements.txt
-│   ├── railway.json
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── pages/
-│   │   ├── components/
-│   │   └── api/
-│   ├── vercel.json
-│   └── package.json
-├── database/
-│   ├── schema/CreateTab.sql
-│   ├── data/InsertData.sql
-│   ├── functions/
-│   └── triggers/
-└── docs/
-    └── api-spec.md
-```
-
----
-
-## ⚙️ Cài đặt và chạy local
-
-### Yêu cầu hệ thống
-
-| Công cụ | Phiên bản |
-|---|---|
-| Python | 3.13 |
-| Node.js | 18+ |
-| MySQL | 8.0+ |
-
-### 1. Clone repository
+## Chạy trên máy
 
 ```bash
 git clone https://github.com/ndtchumoa/Cargo-Management-System.git
 cd Cargo-Management-System
 ```
 
-### 2. Khởi tạo database
+1. [Khởi tạo MySQL 8](database/README.md) và nạp dữ liệu mẫu. Nếu đã có cơ sở dữ liệu cũ, cập nhật cột khoảng cách trước khi chạy backend mới.
+2. [Khởi động FastAPI](backend/README.md) trên cổng 8000.
+3. [Chạy giao diện React](frontend/README.md) trên cổng 5173.
 
-```bash
-mysql -u root -p < database/schema/CreateTab.sql
-mysql -u root -p cargo_db < database/data/InsertData.sql
-mysql -u root -p cargo_db < database/functions/Func_calCOD.sql
-mysql -u root -p cargo_db < database/functions/Func_showDH.sql
-mysql -u root -p cargo_db < database/functions/Func_View.sql
-mysql -u root -p cargo_db < database/functions/Func_Role.sql
-mysql -u root -p cargo_db < database/triggers/trigger1.sql
-mysql -u root -p cargo_db < database/triggers/trigger2.sql
-```
+Bạn cũng có thể [chạy riêng thực nghiệm](backend/README.md#kiểm-thử-và-đo-hiệu-năng) với SQLite mà không cần cài MySQL.
 
-### 3. Chạy backend
+## Thiết kế cơ sở dữ liệu
 
-```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # Linux/Mac
-pip install -r requirements.txt
-cp .env.example .env         # Điền thông tin database vào .env
-uvicorn app.main:app --reload
-```
+[![Sơ đồ thực thể và quan hệ của bài tập lớn](docs/erd.png)](docs/erd.png)
 
-API: `http://localhost:8000`  
-Swagger UI: `http://localhost:8000/docs`
+Mười bảng nghiệp vụ liên kết khách hàng, đơn hàng và hóa đơn với mạng lưới vận chuyển. Bảng phân công gắn nhân viên và phương tiện với từng chặng. Chi tiết vận đơn ghi nhận quá trình giao hàng của từng đơn trên chặng đó.
 
-### 4. Chạy frontend
+[Sơ đồ mở rộng](docs/eerd.png) · [Lược đồ SQL hiện tại](database/schema/CreateTab.sql) · [Tài liệu API](docs/api-spec.md)
 
-```bash
-cd frontend
-npm install
-cp .env.example .env         # Điền VITE_API_URL=http://localhost:8000
-npm run dev
-```
+## Quá trình phát triển
 
-Dashboard: `http://localhost:5173`
+Nhóm 60 xây dựng mô hình dữ liệu MySQL trong bài tập lớn môn Cơ sở dữ liệu (MI3090). Sau môn học, [ndtchumoa](https://github.com/ndtchumoa) phát triển thêm API FastAPI, phân quyền bằng JWT, dashboard React, thuật toán tìm đường và triển khai ứng dụng trên Railway và Vercel.
 
-### 5. Chạy unit tests
-
-```bash
-cd backend
-python -m pytest -v
-# 73 passed
-```
-
----
-
-## 🔌 API Endpoints
-
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| `POST` | `/api/auth/login` | Đăng nhập lấy JWT token |
-| `GET` | `/api/auth/me` | Thông tin người dùng hiện tại |
-| `GET` | `/api/orders` | Danh sách đơn hàng, filter theo trạng thái |
-| `POST` | `/api/orders` | Tạo đơn hàng mới, tự tính COD |
-| `GET` | `/api/orders/{id}` | Chi tiết 1 đơn hàng |
-| `PATCH` | `/api/orders/{id}/status` | Cập nhật trạng thái đơn |
-| `GET` | `/api/orders/{id}/tracking` | Lịch sử vận chuyển |
-| `GET` | `/api/invoices` | Danh sách hóa đơn |
-| `POST` | `/api/invoices` | Tạo hóa đơn từ nhiều đơn hàng |
-| `POST` | `/api/assignments` | Phân công tài xế + phương tiện |
-| `GET` | `/api/analytics/revenue` | Doanh thu theo tháng |
-| `GET` | `/api/analytics/return-rate` | Tỉ lệ hoàn trả theo lộ trình |
-| `GET` | `/api/analytics/top-routes` | Top lộ trình nhiều đơn nhất |
-| `GET` | `/api/analytics/top-customers` | Top khách hàng gửi nhiều nhất |
-| `POST` | `/api/optimize/route` | Tối ưu lộ trình (Dijkstra) |
-
----
-
-## 🧠 Route Optimization
-
-Thuật toán **Dijkstra** trên đồ thị có hướng được xây từ bảng `CHANG_DUONG`:
-
-```json
-POST /api/optimize/route
-{
-  "from_dtc": "DTC001",
-  "to_dtc":   "DTC005",
-  "weight_kg": 5.0
-}
-
-// Response
-{
-  "path": ["DTC001", "DTC002", "DTC003", "DTC005"],
-  "path_names": ["Kho Hà Nội", "Kho Đà Nẵng", "Kho TP.HCM", "Kho Cần Thơ"],
-  "total_km": 2100,
-  "estimated_cod": 1485000,
-  "available_vehicles": [
-    { "bien_so": "29B-67890", "loai_pt": "Xe tải lớn", "trong_tai": 2000 }
-  ]
-}
-```
-
----
-
-## 🔐 Authentication & Phân quyền
-
-```
-POST /api/auth/login  →  { access_token, role }
-Authorization: Bearer <token>
-```
-
-| Role | Quyền |
-|---|---|
-| `nv_giao_hang` | Xem đơn hàng, cập nhật vận đơn |
-| `quan_ly` | Toàn bộ + tạo phân công |
-| `ke_toan` | Xem & cập nhật hóa đơn |
-
----
-
-## 🛠️ Tech Stack
-
-**Backend:** Python 3.13 · FastAPI 0.115 · SQLAlchemy 2.0 · PyMySQL · NetworkX · python-jose · passlib  
-**Frontend:** React 18 · Vite · Recharts · Axios · React Router · Lucide React  
-**Database:** MySQL 8.0 · Stored Procedures · Triggers · Views · Role-based ACL  
-**Testing:** pytest · httpx · SQLite in-memory (73 tests)  
-**Deploy:** Railway (backend + MySQL) · Vercel (frontend)
-
----
-
-## 👥 Project Evolution
-
-**Origin:** Dự án được khởi đầu từ bài tập lớn nhóm trong khuôn khổ môn học **MI3090 – Cơ sở dữ liệu** (Nhóm 60).
-
-**Current Status:** Được mở rộng, tái cấu trúc và phát triển độc lập bởi **ndtchumoa** thành một dự án cá nhân full-stack. Dự án đã được nâng cấp toàn diện từ việc tối ưu hóa cơ sở dữ liệu MySQL, xây dựng hệ thống REST API với FastAPI, hoàn thiện giao diện Analytics Dashboard bằng React, tích hợp thuật toán tối ưu lộ trình Dijkstra, JWT authentication, đến deploy production trên Railway và Vercel.
-
----
-
-## 📄 License
-
-[MIT](LICENSE)
+[Giấy phép MIT](LICENSE)

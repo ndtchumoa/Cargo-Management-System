@@ -33,14 +33,23 @@ export default function Orders() {
   const [tracking, setTracking]     = useState(null);
   const [showCreate, setShowCreate] = useState(false);
 
+  const [loadError, setLoadError] = useState(false);
+  const [revision, setRevision] = useState(0);
   const load = (status = filter) => {
     setLoading(true);
-    ordersApi.getAll(status || null)
-      .then(r => { setOrders(r.data.data); setTotal(r.data.total); })
-      .finally(() => setLoading(false));
+    setLoadError(false);
+    setFilter(status);
+    setRevision(n => n + 1);
   };
 
-  useEffect(() => { load(); }, [filter]);
+  useEffect(() => {
+    let active = true;
+    ordersApi.getAll(filter || null)
+      .then(r => { if (active) { setOrders(r.data.data); setTotal(r.data.total); } })
+      .catch(() => { if (active) { setLoadError(true); setOrders([]); setTotal(0); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [filter, revision]);
 
   const openTracking = (id) => {
     setSelected(id);
@@ -70,18 +79,19 @@ export default function Orders() {
         </button>
       </div>
 
+      {loadError && <p role="alert">Không tải được đơn hàng. Vui lòng thử tải lại.</p>}
       {/* Filter + Search */}
       <div style={{ display:"flex", gap:12, marginBottom:"1rem", flexWrap:"wrap" }}>
         {/* Status filter */}
         <div style={{ display:"flex", gap:6 }}>
-          <button onClick={() => setFilter("")} style={{
+          <button onClick={() => load("")} style={{
             padding:"5px 12px", borderRadius:6, fontSize:13, cursor:"pointer",
             border: !filter ? "none" : "1px solid #e5e7eb",
             background: !filter ? "#4f9cf9" : "#fff",
             color: !filter ? "#fff" : "#6b7280", fontWeight: !filter ? 600 : 400,
           }}>Tất cả</button>
           {STATUS_LIST.map(s => (
-            <button key={s} onClick={() => setFilter(s)} style={{
+            <button key={s} onClick={() => load(s)} style={{
               padding:"5px 12px", borderRadius:6, fontSize:13, cursor:"pointer",
               border: filter === s ? "none" : "1px solid #e5e7eb",
               background: filter === s ? STATUS_COLOR[s]?.bg : "#fff",

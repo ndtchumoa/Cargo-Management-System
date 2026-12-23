@@ -1,8 +1,4 @@
-"""
-Tối ưu lộ trình bằng thuật toán Dijkstra.
-Xây đồ thị có hướng từ bảng CHANG_DUONG, mỗi chặng là 1 cạnh
-với trọng số là QUANG_DUONG (km).
-"""
+"""Tìm tuyến ngắn nhất theo khoảng cách đã lưu cho từng chặng."""
 
 from __future__ import annotations
 import networkx as nx
@@ -14,43 +10,17 @@ from app.services.cod import tinh_cod
 
 
 def build_graph(db: Session) -> nx.DiGraph:
-    """
-    Xây đồ thị có hướng từ toàn bộ chặng đường trong DB.
-    Node  = ID_DTC (điểm trung chuyển)
-    Cạnh  = (ID_DTC_BD → ID_DTC_KT) với trọng số = khoảng cách km.
-
-    Lưu ý: CHANG_DUONG hiện chưa có cột KHOANG_CACH — dùng
-    giá trị ước tính mặc định theo lộ trình thực tế Việt Nam.
-    Khi thêm ALTER TABLE CHANG_DUONG ADD COLUMN KHOANG_CACH thì
-    chỉ cần thay dòng weight=... bên dưới.
-    """
-    # Khoảng cách ước tính (km) theo chặng thực tế
-    DISTANCE_ESTIMATE = {
-        ("DTC001", "DTC002"): 760,   # HN → DN
-        ("DTC002", "DTC003"): 970,   # DN → HCM
-        ("DTC001", "DTC004"): 100,   # HN → HP
-        ("DTC003", "DTC005"): 170,   # HCM → CT
-        ("DTC001", "DTC006"): 290,   # HN → Vinh
-        ("DTC006", "DTC002"): 470,   # Vinh → DN
-        ("DTC003", "DTC007"): 90,    # HCM → VT
-        ("DTC001", "DTC008"): 80,    # HN → TN
-        ("DTC002", "DTC009"): 30,    # DN → HoiAn
-    }
-
-    G = nx.DiGraph()
-
-    chang_duongs = db.query(ChangDuong).all()
-    for cd in chang_duongs:
-        km = DISTANCE_ESTIMATE.get((cd.ID_DTC_BD, cd.ID_DTC_KT), 100)
-        G.add_edge(
-            cd.ID_DTC_BD,
-            cd.ID_DTC_KT,
-            weight   = km,
-            id_cd    = cd.ID_CD,
-            id_lt    = cd.ID_LT,
-        )
-
-    return G
+    graph = nx.DiGraph()
+    for leg in db.query(ChangDuong).order_by(ChangDuong.ID_CD):
+        start, end = leg.ID_DTC_BD, leg.ID_DTC_KT
+        graph.add_nodes_from((start, end))
+        km = leg.KHOANG_CACH_KM
+        if km is None or km <= 0:
+            continue
+        # Parallel segments can belong to different routes. Keep the shortest.
+        if not graph.has_edge(start, end) or km < graph[start][end]["weight"]:
+            graph.add_edge(start, end, weight=km, id_cd=leg.ID_CD, id_lt=leg.ID_LT)
+    return graph
 
 
 def find_optimal_route(
@@ -65,20 +35,21 @@ def find_optimal_route(
     """
     G = build_graph(db)
 
-    # Validate nodes tồn tại trong đồ thị
+    # Lấy tên điểm trung chuyển
+    dtc_map   = {d.ID_DTC: d.TEN_DTC for d in db.query(DiemTrungChuyen).all()}
+    G.add_nodes_from(dtc_map)
     if from_dtc not in G.nodes:
         raise ValueError(f"Điểm xuất phát '{from_dtc}' không có trong đồ thị")
     if to_dtc not in G.nodes:
         raise ValueError(f"Điểm đích '{to_dtc}' không có trong đồ thị")
 
     try:
-        path      = nx.dijkstra_path(G, source=from_dtc, target=to_dtc, weight="weight")
-        total_km  = nx.dijkstra_path_length(G, source=from_dtc, target=to_dtc, weight="weight")
+        total_km, path = nx.single_source_dijkstra(G, from_dtc, to_dtc, weight="weight")
+        direct = nx.shortest_path(G, from_dtc, to_dtc)
+        direct_km = nx.path_weight(G, direct, weight="weight")
     except nx.NetworkXNoPath:
-        raise ValueError(f"Không tìm thấy đường đi từ '{from_dtc}' đến '{to_dtc}'")
+        raise ValueError("Không có tuyến nối hai kho với đầy đủ khoảng cách từng chặng.")
 
-    # Lấy tên điểm trung chuyển
-    dtc_map   = {d.ID_DTC: d.TEN_DTC for d in db.query(DiemTrungChuyen).all()}
     path_names = [dtc_map.get(p, p) for p in path]
 
     # Tính COD ước tính
@@ -98,7 +69,13 @@ def find_optimal_route(
     return {
         "path":       path,
         "path_names": path_names,
-        "total_km":   total_km,
+        "total_km": float(total_km),
+        "segments": [
+            {"id": G[a][b]["id_cd"], "km": float(G[a][b]["weight"])}
+            for a, b in zip(path, path[1:])
+        ],
+        "fewest_hops": {"path": direct, "total_km": float(direct_km)},
+        "saved_km": float(direct_km - total_km),
         "estimated_cod": float(cod),
         "available_vehicles": [
             {

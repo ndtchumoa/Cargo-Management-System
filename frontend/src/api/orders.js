@@ -21,6 +21,7 @@ export const assignmentsApi = {
 };
 
 export const analyticsApi = {
+  workload: () => client.get("/api/analytics/workload"),
   revenue:      () => client.get("/api/analytics/revenue"),
   returnRate:   () => client.get("/api/analytics/return-rate"),
   topRoutes:    () => client.get("/api/analytics/top-routes"),

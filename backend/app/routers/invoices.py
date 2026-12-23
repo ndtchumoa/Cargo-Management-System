@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func
 
 from app.database import get_db
@@ -44,8 +44,8 @@ def _gen_id(db: Session) -> str:
     return f"HD{count + 1:03d}"
 
 
-def _build_response(hd: HoaDon, db: Session) -> HoaDonResponse:
-    don_hangs = db.query(DonHang).filter(DonHang.ID_HD == hd.ID_HD).all()
+def _build_response(hd: HoaDon) -> HoaDonResponse:
+    don_hangs = hd.don_hangs
     tong_cod  = sum(float(tinh_cod(dh.KHOI_LUONG, dh.QUANG_DUONG)) for dh in don_hangs)
     tong_hang = sum(float(dh.THANH_TIEN) for dh in don_hangs)
 
@@ -72,8 +72,8 @@ def list_invoices(
     if trang_thai:
         query = query.filter(HoaDon.TRANG_THAI == trang_thai)
 
-    hoa_dons = query.order_by(HoaDon.THOI_GIAN_TAO.desc()).all()
-    return [_build_response(hd, db) for hd in hoa_dons]
+    hoa_dons = query.options(selectinload(HoaDon.don_hangs)).order_by(HoaDon.THOI_GIAN_TAO.desc()).all()
+    return [_build_response(hd) for hd in hoa_dons]
 
 
 @router.get("/{id_hd}", summary="Chi tiết hóa đơn")
@@ -81,7 +81,7 @@ def get_invoice(id_hd: str, db: Session = Depends(get_db)):
     hd = db.get(HoaDon, id_hd)
     if not hd:
         raise HTTPException(404, f"Không tìm thấy hóa đơn '{id_hd}'")
-    return _build_response(hd, db)
+    return _build_response(hd)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Tạo hóa đơn từ nhiều đơn hàng")
@@ -113,7 +113,7 @@ def create_invoice(body: HoaDonCreate, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(hd)
-    return _build_response(hd, db)
+    return _build_response(hd)
 
 
 @router.patch("/{id_hd}/pay", summary="Đánh dấu hóa đơn đã thanh toán")
@@ -128,4 +128,4 @@ def pay_invoice(id_hd: str, db: Session = Depends(get_db)):
     hd.THOI_GIAN_HOAN_THANH = datetime.now()
     db.commit()
     db.refresh(hd)
-    return _build_response(hd, db)
+    return _build_response(hd)

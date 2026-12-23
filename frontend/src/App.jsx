@@ -5,9 +5,7 @@ import Orders      from "./pages/Orders";
 import Analytics   from "./pages/Analytics";
 import RouteOptimizer from "./pages/RouteOptimizer";
 
-// Placeholder pages (sẽ build sau)
-const Invoices   = () => <div style={{ padding:"2rem", color:"#8892a4" }}>Hóa đơn — đang phát triển</div>;
-const Operations = () => <div style={{ padding:"2rem", color:"#8892a4" }}>Vận hành — đang phát triển</div>;
+import { Invoices, Operations } from "./pages/Records";
 
 export default function App() {
   return (

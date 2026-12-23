@@ -7,7 +7,7 @@ tự validate — API chỉ cần bắt lỗi từ trigger và trả về messag
 
 from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, text
 from sqlalchemy.exc import OperationalError
 
@@ -53,7 +53,12 @@ def _gen_id(db: Session) -> str:
 
 @router.get("", summary="Danh sách phân công")
 def list_assignments(db: Session = Depends(get_db)):
-    pcs = db.query(PhanCong).all()
+    pcs = db.query(PhanCong).options(
+        joinedload(PhanCong.chang_duong).joinedload(ChangDuong.diem_bd),
+        joinedload(PhanCong.chang_duong).joinedload(ChangDuong.diem_kt),
+        joinedload(PhanCong.nhan_vien),
+        joinedload(PhanCong.phuong_tien),
+    ).order_by(PhanCong.ID_PC).all()
     result = []
     for pc in pcs:
         cd = pc.chang_duong

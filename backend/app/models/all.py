@@ -133,7 +133,10 @@ class ChangDuong(Base):
     ID_DTC_BD = Column(String(10), ForeignKey("DIEM_TRUNG_CHUYEN.ID_DTC", ondelete="RESTRICT", onupdate="RESTRICT"), nullable=False)
     ID_DTC_KT = Column(String(10), ForeignKey("DIEM_TRUNG_CHUYEN.ID_DTC", ondelete="RESTRICT", onupdate="RESTRICT"), nullable=False)
 
+    KHOANG_CACH_KM = Column(Numeric(10, 2), nullable=True)
+
     __table_args__ = (
+        CheckConstraint("KHOANG_CACH_KM > 0", name="CK_CD_KM"),
         UniqueConstraint("ID_LT", "STT", name="UQ_CD_LT_STT"),
         CheckConstraint("STT > 0",               name="CK_CD_STT"),
         CheckConstraint("ID_DTC_BD <> ID_DTC_KT", name="CK_CD_DTC"),

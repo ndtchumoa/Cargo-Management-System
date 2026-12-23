@@ -9,12 +9,14 @@ const fmt = (n) => new Intl.NumberFormat("vi-VN").format(n) + " đ";
 const COLORS = ["#4f9cf9","#22c55e","#f59e0b","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16"];
 
 export default function Analytics() {
+  const [workload, setWorkload] = useState(null);
   const [returnRate,   setReturnRate]   = useState([]);
   const [topCustomers, setTopCustomers] = useState([]);
   const [vehicleStatus,setVehicleStatus]= useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    analyticsApi.workload().then(r => setWorkload(r.data)).catch(() => setWorkload(false));
     Promise.all([
       analyticsApi.returnRate(),
       analyticsApi.topCustomers(),
@@ -163,6 +165,22 @@ export default function Analytics() {
           </table>
         </div>
       </div>
+      <section style={{background:"#fff",borderRadius:12,padding:24,marginTop:16,overflowX:"auto"}}>
+        <h2 style={{fontSize:16}}>Khối lượng công việc theo nhân viên và xe</h2>
+        <p style={{fontSize:13,color:"#475569"}}>Một đơn đi qua nhiều chặng có thể có nhiều vận đơn.</p>
+        {workload === false ? <p role="alert">Không tải được dữ liệu phân công.</p>
+          : !workload ? <p>Đang tải…</p> : !workload.length ? <p>Chưa có phân công.</p> :
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:14}}>
+            <thead><tr>{["Nhân viên","Biển số","Lượt phân công","Vận đơn","Đã giao"].map((label,i) =>
+              <th key={label} style={{padding:10,textAlign:i<2?"left":"right"}}>{label}</th>)}</tr></thead>
+            <tbody>{workload.map(row => (
+              <tr key={row.id_nv + ":" + row.bien_so} style={{borderTop:"1px solid #e2e8f0"}}>
+                {[row.id_nv,row.bien_so,row.phan_cong,row.van_don,row.da_giao].map((value,i) =>
+                  <td key={i} style={{padding:10,textAlign:i<2?"left":"right"}}>{value}</td>)}
+              </tr>
+            ))}</tbody>
+          </table>}
+      </section>
     </div>
   );
 }

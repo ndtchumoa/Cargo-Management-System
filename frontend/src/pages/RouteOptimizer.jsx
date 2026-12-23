@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Route, Truck, MapPin, Package } from "lucide-react";
+import { Route, Truck } from "lucide-react";
 import { optimizeApi } from "../api/orders";
 
 const DTC_OPTIONS = [
@@ -12,6 +12,7 @@ const DTC_OPTIONS = [
   { id:"DTC007", name:"Kho Vũng Tàu"  },
   { id:"DTC008", name:"Kho Thái Nguyên"},
   { id:"DTC009", name:"Kho Hội An"    },
+  { id:"DTC010", name:"Kho Huế"       },
 ];
 
 const fmt    = (n) => new Intl.NumberFormat("vi-VN").format(n) + " đ";
@@ -27,11 +28,12 @@ export default function RouteOptimizer() {
 
   const search = () => {
     if (!from || !to || !weight) { setError("Vui lòng điền đầy đủ thông tin"); return; }
+    if (!(Number(weight) > 0)) { setError("Khối lượng phải lớn hơn 0"); return; }
     if (from === to) { setError("Điểm xuất phát và điểm đích không được trùng nhau"); return; }
     setError(""); setResult(null); setLoading(true);
     optimizeApi.route(from, to, parseFloat(weight))
       .then(r => setResult(r.data))
-      .catch(e => setError(e.response?.data?.detail || "Không tìm thấy lộ trình phù hợp"))
+      .catch(e => setError(typeof e.response?.data?.detail === "string" ? e.response.data.detail : "Không tìm thấy lộ trình phù hợp"))
       .finally(() => setLoading(false));
   };
 
@@ -50,7 +52,7 @@ export default function RouteOptimizer() {
             <label style={{ fontSize:12, color:"#6b7280", display:"block", marginBottom:6 }}>
               Điểm xuất phát
             </label>
-            <select value={from} onChange={e => setFrom(e.target.value)} style={{
+            <select value={from} disabled={loading} onChange={e => { setResult(null); setError(""); setFrom(e.target.value); if (e.target.value === to) setTo(""); }} style={{
               width:"100%", padding:"9px 12px", borderRadius:8, fontSize:14,
               border:"1px solid #e5e7eb", outline:"none", background:"#fff", color:"#1a1f2e",
             }}>
@@ -65,7 +67,7 @@ export default function RouteOptimizer() {
             <label style={{ fontSize:12, color:"#6b7280", display:"block", marginBottom:6 }}>
               Điểm đích
             </label>
-            <select value={to} onChange={e => setTo(e.target.value)} style={{
+            <select value={to} disabled={loading} onChange={e => { setResult(null); setError(""); setTo(e.target.value); }} style={{
               width:"100%", padding:"9px 12px", borderRadius:8, fontSize:14,
               border:"1px solid #e5e7eb", outline:"none", background:"#fff", color:"#1a1f2e",
             }}>
@@ -81,7 +83,7 @@ export default function RouteOptimizer() {
               Khối lượng (kg)
             </label>
             <input type="number" min="0.1" step="0.1" value={weight}
-              onChange={e => setWeight(e.target.value)}
+              disabled={loading} onChange={e => { setResult(null); setError(""); setWeight(e.target.value); }}
               placeholder="VD: 5.0"
               style={{
                 width:"100%", padding:"9px 12px", borderRadius:8, fontSize:14,
@@ -122,18 +124,27 @@ export default function RouteOptimizer() {
             {/* Stats row */}
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:"1.25rem" }}>
               <div style={{ background:"#eff6ff", borderRadius:8, padding:"10px 14px" }}>
-                <div style={{ fontSize:11, color:"#6b7280" }}>Tổng khoảng cách</div>
+                <div style={{ fontSize:11, color:"#6b7280" }}>Khoảng cách ước tính</div>
                 <div style={{ fontSize:18, fontWeight:700, color:"#2563eb" }}>
                   {fmtNum(result.total_km)} km
                 </div>
               </div>
               <div style={{ background:"#f0fdf4", borderRadius:8, padding:"10px 14px" }}>
-                <div style={{ fontSize:11, color:"#6b7280" }}>COD ước tính</div>
+                <div style={{ fontSize:11, color:"#6b7280" }}>Phí vận chuyển ước tính</div>
                 <div style={{ fontSize:18, fontWeight:700, color:"#16a34a" }}>
                   {fmt(result.estimated_cod)}
                 </div>
               </div>
             </div>
+
+            {result.fewest_hops && (
+              <p style={{fontSize:13, lineHeight:1.6, color:"#475569", marginBottom:18}}>
+                Tuyến ít chặng nhất có {result.fewest_hops.path.length - 1} chặng,
+                dài {fmtNum(result.fewest_hops.total_km)} km. {result.saved_km > 0
+                  ? "Tuyến đề xuất ngắn hơn " + fmtNum(result.saved_km) + " km."
+                  : "Hai phương án dài bằng nhau."}
+              </p>
+            )}
 
             {/* Timeline path */}
             <div style={{ display:"flex", flexDirection:"column", gap:0 }}>
@@ -156,6 +167,11 @@ export default function RouteOptimizer() {
                   <div style={{ paddingTop:6, paddingBottom: i < result.path_names.length - 1 ? 0 : 0 }}>
                     <div style={{ fontSize:14, fontWeight:600, color:"#1a1f2e" }}>{name}</div>
                     <div style={{ fontSize:12, color:"#8892a4" }}>{result.path[i]}</div>
+                    {result.segments?.[i] && (
+                      <div style={{fontSize:13, color:"#475569", marginTop:6}}>
+                        {fmtNum(result.segments[i].km)} km đến kho tiếp theo
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -166,9 +182,9 @@ export default function RouteOptimizer() {
           <div style={{ background:"#fff", borderRadius:12, padding:"1.5rem",
             boxShadow:"0 1px 4px rgba(0,0,0,0.07)" }}>
             <h2 style={{ fontSize:15, fontWeight:600, color:"#1a1f2e", marginBottom:"1.25rem" }}>
-              Phương tiện khả dụng
+              Xe đang hoạt động
               <span style={{ fontSize:13, color:"#8892a4", fontWeight:400, marginLeft:8 }}>
-                (đủ tải trọng ≥ {weight} kg)
+                (tải trọng ≥ {weight} kg)
               </span>
             </h2>
 
