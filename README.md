@@ -2,15 +2,15 @@
 
 **Quản lý vận chuyển hàng hóa · Cơ sở dữ liệu (MI3090)**
 
-[Mở ứng dụng](https://cargo-management-system-iz5o.vercel.app) · [Swagger UI](https://cargo-management-system-production-4399.up.railway.app/docs) · [Chạy trên máy](#chạy-trên-máy) · [Sơ đồ dữ liệu](database/README.md)
+[Mở demo trực tuyến](https://cargo-management-system-iz5o.vercel.app) · [Chạy trên máy](#chạy-trên-máy) · [Kết quả](#kết-quả-thực-nghiệm) · [Tài liệu API](https://cargo-management-system-production-4399.up.railway.app/docs) · [Sơ đồ ERD](docs/erd.png)
 
-Cargo Management System giúp theo dõi đơn hàng từ lúc tiếp nhận đến khi giao hoặc hoàn trả. Mỗi đơn có thể đi qua nhiều kho. Trên từng chặng, người điều phối có thể tra cứu nhân viên phụ trách, xe được phân công và trạng thái vận đơn.
+Cargo Management System giúp theo dõi đơn hàng qua từng chặng, tra cứu hóa đơn và phân công vận chuyển. Dashboard hiển thị số đơn theo tuyến cùng giá trị hàng và phí vận chuyển theo tháng.
+
+Trong **20 đơn hàng mẫu**, tuyến Hà Nội – Đà Nẵng có nhiều đơn nhất với **5 đơn**, tổng giá trị hàng **6,2 triệu đồng**. Tuyến Hà Nội – Đà Nẵng – TP.HCM chỉ có **3 đơn** nhưng tổng giá trị hàng đạt **15,5 triệu đồng**.
 
 [![Tổng quan 20 đơn hàng mẫu, giá trị hàng và phí vận chuyển theo tháng](docs/overview.png)](https://cargo-management-system-iz5o.vercel.app)
 
-## Đọc số liệu trên dashboard
-
-Trong [bộ dữ liệu mẫu](database/data/InsertData.sql), tuyến Hà Nội – Đà Nẵng có nhiều đơn nhất với **5 đơn**, tổng giá trị hàng **6,2 triệu đồng**. Tuyến Hà Nội – Đà Nẵng – TP.HCM chỉ có **3 đơn** nhưng tổng giá trị hàng lên tới **15,5 triệu đồng**.
+## Chức năng
 
 | Trang | Nội dung |
 | --- | --- |
@@ -21,7 +21,9 @@ Trong [bộ dữ liệu mẫu](database/data/InsertData.sql), tuyến Hà Nội 
 | Phân tích | So sánh tỷ lệ hoàn trả, tình trạng xe và số vận đơn của từng cặp nhân viên – xe |
 | Tối ưu lộ trình | Tìm tuyến ngắn nhất giữa hai kho và xem các xe đang hoạt động có đủ tải trọng |
 
-## Tìm đường giữa hai kho
+## Kết quả thực nghiệm
+
+### So sánh lộ trình
 
 Với kiện hàng **5 kg** từ Hà Nội đến Cần Thơ, tuyến đề xuất đi qua Đà Nẵng và TP.HCM. Ba chặng dài lần lượt 760, 970 và 170 km. Tổng quãng đường ước tính là **1.900 km**, phí theo công thức của đồ án là **1.245.000 đồng**.
 
@@ -31,7 +33,16 @@ Hệ thống dùng Dijkstra để tìm tuyến có tổng quãng đường ngắ
 
 Trong 90 cặp điểm đi và đến có hướng giữa 10 kho mẫu, **19 cặp có đường đi**. Với cả 19 cặp, hai cách chọn tuyến cho cùng tổng quãng đường. Mạng mẫu có ít nhánh thay thế nên chưa cho thấy mức tiết kiệm quãng đường khi áp dụng Dijkstra.
 
-[Xem cách đo và kết quả kiểm thử](docs/README.md)
+### Hiệu năng API
+
+Trên bộ dữ liệu mẫu gồm ba tháng, số truy vấn SQL để tổng hợp giá trị hàng và phí vận chuyển giảm từ **4 xuống 1**. Bảng dưới đây ghi lại thời gian phản hồi của phiên bản mới trong 50 lần chạy cục bộ với FastAPI và SQLite.
+
+| API | Số truy vấn SQL mỗi lần | Trung vị | Phân vị 95 |
+| --- | ---: | ---: | ---: |
+| Tổng hợp theo tháng | 1 | 3,50 ms | 4,24 ms |
+| Tìm lộ trình | 3 | 4,39 ms | 7,63 ms |
+
+[Xem cách đo](docs/README.md) · [Chạy lại thực nghiệm](backend/README.md#kiểm-thử-và-đo-hiệu-năng)
 
 ## Chạy trên máy
 
@@ -45,6 +56,15 @@ cd Cargo-Management-System
 3. [Chạy giao diện React](frontend/README.md) trên cổng 5173.
 
 Bạn cũng có thể [chạy riêng thực nghiệm](backend/README.md#kiểm-thử-và-đo-hiệu-năng) với SQLite mà không cần cài MySQL.
+
+## Tài liệu và mã nguồn
+
+| Thư mục | Nội dung |
+| --- | --- |
+| [database](database/README.md) | Lược đồ MySQL, dữ liệu mẫu, trigger và hướng dẫn cập nhật cơ sở dữ liệu |
+| [backend](backend/README.md) | API FastAPI, thuật toán Dijkstra, kiểm thử và đo hiệu năng |
+| [frontend](frontend/README.md) | Giao diện React, biểu đồ Recharts và hướng dẫn chạy trên máy |
+| [docs](docs/README.md) | Báo cáo, sơ đồ dữ liệu, ảnh giao diện và kết quả thực nghiệm |
 
 ## Thiết kế cơ sở dữ liệu
 
