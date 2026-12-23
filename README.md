@@ -4,7 +4,7 @@
 
 [Mở demo trực tuyến](https://cargo-management-system-iz5o.vercel.app) · [Chạy trên máy](#chạy-trên-máy) · [Kết quả](#kết-quả-thực-nghiệm) · [Tài liệu API](https://cargo-management-system-production-4399.up.railway.app/docs) · [Sơ đồ ERD](docs/erd.png)
 
-Cargo Management System giúp theo dõi đơn hàng qua từng chặng, tra cứu hóa đơn và phân công vận chuyển. Dashboard hiển thị số đơn theo tuyến cùng giá trị hàng và phí vận chuyển theo tháng.
+Cargo Management System giúp theo dõi đơn hàng qua từng chặng, tra cứu hóa đơn và phân công vận chuyển. Hệ thống dùng thuật toán Dijkstra để tìm tuyến ngắn nhất trên mạng lưới **10 kho** và **10 chặng** trong bộ dữ liệu mẫu.
 
 Trong **20 đơn hàng mẫu**, tuyến Hà Nội – Đà Nẵng có nhiều đơn nhất với **5 đơn**, tổng giá trị hàng **6,2 triệu đồng**. Tuyến Hà Nội – Đà Nẵng – TP.HCM chỉ có **3 đơn** nhưng tổng giá trị hàng đạt **15,5 triệu đồng**.
 
